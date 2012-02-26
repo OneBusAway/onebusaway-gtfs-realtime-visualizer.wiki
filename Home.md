@@ -35,99 +35,39 @@ So browse to [http://localhost:8080/](http://localhost:8080/) and take a look!  
 
 ## Digging into the Code
 
-So how does this all work?  Let's look at the code!  Most of the work is done in the following class:
+So how does this all work?  Let's look at the code!  Most of the work with GTFS-realtime data is done in the following class:
 
-[org.onebusaway.gtfs_realtime.trip_updates_producer_demo.GtfsRealtimeProviderImpl](https://github.com/OneBusAway/onebusaway-gtfs-realtime-trip-updates-producer-demo/blob/master/src/main/java/org/onebusaway/gtfs_realtime/trip_updates_producer_demo/GtfsRealtimeProviderImpl.java)
+[org.onebusaway.gtfs_realtime.visualizer.VisualizerService](https://github.com/OneBusAway/onebusaway-gtfs-realtime-visualizer/blob/master/src/main/java/org/onebusaway/gtfs_realtime/visualizer/VisualizerService.java)
 
 The class does the following:
 
-* Periodically downloads vehicle data from the SEPTA alert data-stream.
-* Extracts vehicle information from the SEPTA data.
-* Constructs a GTFS-realtime trip update and vehicle position for each vehicle in the original feed.
-* Save the resulting GTFS-realtime feeds.
+* Periodically downloads vehicle data from the GTFS-realtime feeds.
+* Extracts relevant position data.
+* Notifies listeners of updated data.
 
 Let's step through the code for each of these steps.
 
-We setup a recurring task that downloads data from the SEPTA vehicle data-stream.  The data comes in the form of an array of JSON objects:
+We setup a recurring task that downloads data from the GTFS-realtime feeds.  The data comes in the form of a [Protocol Buffer](http://code.google.com/p/protobuf/) stream, which we can parse to create a [FeedMessage](https://developers.google.com/transit/gtfs-realtime/reference#FeedMessage):
 
-    JSONArray vehicleArray = downloadVehicleDetails();
+    FeedMessage feed = FeedMessage.parseFrom(_vehiclePositionsUrl.openStream());
 
-Next we create two `FeedMessage.Builder` objects that we will use to build the [FeedMessage](https://developers.google.com/transit/gtfs-realtime/reference#FeedMessage) that represents the GTFS-realtime feed for both trip updates and vehicle positions.  We use a convenience method from the OneBusAway GTFS-realtime library to setup a FeedMessage with a [FeedHeader](https://developers.google.com/transit/gtfs-realtime/reference#FeedHeader) already added.
+The feed message contains a series of [FeedEntity](https://developers.google.com/transit/gtfs-realtime/reference#FeedEntity) objects that contains information about a vehicle, a trip, or an alert.  In our case, we are interested in vehicle position data, so we will look for a [VehiclePosition](https://developers.google.com/transit/gtfs-realtime/reference#VehiclePosition) for each entity, along with a [Position](https://developers.google.com/transit/gtfs-realtime/reference#Position) for the vehicle.
 
-    FeedMessage.Builder tripUpdates = GtfsRealtimeLibrary.createFeedMessageBuilder();
-    FeedMessage.Builder vehiclePositions = GtfsRealtimeLibrary.createFeedMessageBuilder();
+    for (FeedEntity entity : feed.getEntityList()) {
+      if (!entity.hasVehicle()) {
+        continue;
+      }
+      VehiclePosition vehicle = entity.getVehicle();
+      if (vehicle.hasPosition()) {
+        continue;
+      }
+      Position position = vehicle.getPosition();
 
-Next, we iterate over the SEPTA vehicle objects, extracting important information.
-
-    for (int i = 0; i < vehicleArray.length(); ++i) {
-
-      JSONObject obj = vehicleArray.getJSONObject(i);
-      String trainNumber = obj.getString("trainno");
-      String route = obj.getString("dest");
-      String stopId = obj.getString("nextstop");
-      double lat = obj.getDouble("lat");
-      double lon = obj.getDouble("lon");
-      int delay = obj.getInt("late");
-
-We construct a [TripDescriptor](https://developers.google.com/transit/gtfs-realtime/reference#TripDescriptor) and [VehicleDescriptor](https://developers.google.com/transit/gtfs-realtime/reference#VehicleDescriptor), which will be used in both trip updates and vehicle positions to identify the trip and vehicle. Ideally, we would have a trip id to use for the trip descriptor, but the SEPTA api doesn't include it, so we settle for a route id instead.
-
-      TripDescriptor.Builder tripDescriptor = TripDescriptor.newBuilder();
-      tripDescriptor.setRouteId(route);
-
-      VehicleDescriptor.Builder vehicleDescriptor = VehicleDescriptor.newBuilder();
-      vehicleDescriptor.setId(trainNumber);
-
-To construct our [TripUpdate](https://developers.google.com/transit/gtfs-realtime/reference#TripUpdate), we create a [StopTimeEvent](https://developers.google.com/transit/gtfs-realtime/reference#StopTimeEvent) for the arrival at next stop for the vehicle, with the specified arrival delay. We add the [StopTimeUpdate](https://developers.google.com/transit/gtfs-realtime/reference#StopTimeUpdate) to a TripUpdate builder, along with the trip and vehicle descriptors.
-
-      StopTimeEvent.Builder arrival = StopTimeEvent.newBuilder();
-      arrival.setDelay(delay * 60);
-
-      StopTimeUpdate.Builder stopTimeUpdate = StopTimeUpdate.newBuilder();
-      stopTimeUpdate.setArrival(arrival);
-      stopTimeUpdate.setStopId(stopId);
-
-      TripUpdate.Builder tripUpdate = TripUpdate.newBuilder();
-      tripUpdate.addStopTimeUpdate(stopTimeUpdate);
-      tripUpdate.setTrip(tripDescriptor);
-      tripUpdate.setVehicle(vehicleDescriptor);
-
-To finish off the TripUpdate, we create a new [FeedEntity](https://developers.google.com/transit/gtfs-realtime/reference#FeedEntity) to wrap the trip update and add it to the GTFS-realtime trip updates feed.
-
-      FeedEntity.Builder tripUpdateEntity = FeedEntity.newBuilder();
-      tripUpdateEntity.setId(trainNumber);
-      tripUpdateEntity.setTripUpdate(tripUpdate);
-      tripUpdates.addEntity(tripUpdateEntity);
-
-To construct our [VehiclePosition](https://developers.google.com/transit/gtfs-realtime/reference#VehiclePosition), we create a [Position](https://developers.google.com/transit/gtfs-realtime/reference#Position) for the vehicle.  We add the position to a VehiclePosition builder, along with the trip and vehicle descriptors.
-
-      Position.Builder position = Position.newBuilder();
-      position.setLatitude((float) lat);
-      position.setLongitude((float) lon);
-
-      VehiclePosition.Builder vehiclePosition = VehiclePosition.newBuilder();
-      vehiclePosition.setPosition(position);
-      vehiclePosition.setTrip(tripDescriptor);
-      vehiclePosition.setVehicle(vehicleDescriptor);
-
-To finish off the VehiclePosition, we create a new [FeedEntity](https://developers.google.com/transit/gtfs-realtime/reference#FeedEntity) to wrap the vehicle position and add it to the GTFS-realtime vehicle positions feed.
-
-      FeedEntity.Builder vehiclePositionEntity = FeedEntity.newBuilder();
-      vehiclePositionEntity.setId(trainNumber);
-      vehiclePositionEntity.setVehicle(vehiclePosition);
-      vehiclePositions.addEntity(vehiclePositionEntity);
-
-We build out the final GTFS-realtime feeds and save them for later.
-
-    _tripUpdates = tripUpdates.build();
-    _vehiclePositions = vehiclePositions.build();
-
-We've now got GTFS-realtime trip update and vehicle position feeds!
+Getting access to a vehicle location is that simple!
 
 Of course, we've left out a few details.  We take advantage of a couple of OneBusAway libraries to simplify our application:
 
 * The [onebusaway-gtfs-realtime-api](https://github.com/OneBusAway/onebusaway-gtfs-realtime-api/wiki) module provides pre-packaged Java classes generated from the [GTFS-realtime protocol buffer definition](https://developers.google.com/transit/gtfs-realtime/gtfs-realtime-proto).
-* The [onebusaway-gtfs-realtime-exporter](https://github.com/OneBusAway/onebusaway-gtfs-realtime-exporter/wiki) module provides a quick and easy mechanism to share a GTFS-realtime feed through an embedded webserver or to just write it to a file.  We use the module to share the GTFS-realtime alerts feed at the [http://localhost:8080/alerts](http://localhost:8080/alerts) url.
 
 ## Next Steps
 
-We provided this demo application as an example that you can build on when generating your own GTFS-realtime feed.  The format of your vehicle data source may differ, but hopefully we've given you a simple model that you can adapt to produce your own feed.
