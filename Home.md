@@ -2,7 +2,7 @@ The goal of the [GTFS-realtime](https://developers.google.com/transit/gtfs-realt
 
 I want to make it easy to for developers to work with vehicle position and trip update information using the GTFS-realtime format, so I've put together a quick demo project that shows how to conume GTFS-realtime vehicle position and trip update feeds.
 
-![Screen Shot](ScreenShot.png)
+![Screen Shot](./wiki/ScreenShot.png)
 
 In the demo project, I'll walk you through a simple Java-based program that consumes a GTFS-realtime feed and visualizes it on a map.
 
