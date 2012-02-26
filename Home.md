@@ -1,10 +1,12 @@
-The goal of the [GTFS-realtime](https://developers.google.com/transit/gtfs-realtime/) specification is to provide both transit agencies and developers with a consistent way to exchange real-time public transit data.  Two specific features of GTFS-realtime is support for [trip updates](https://developers.google.com/transit/gtfs-realtime/trip-updates), which allow an agency to specify information about delays, and [vehicle positions](https://developers.google.com/transit/gtfs-realtime/vehicle-positions), which allow an agency to specify information about vehicle locations.
+The goal of the [GTFS-realtime](https://developers.google.com/transit/gtfs-realtime/) specification is to provide both transit agencies and developers with a consistent way to exchange real-time public transit data.  Two specific features of GTFS-realtime is support for [vehicle positions](https://developers.google.com/transit/gtfs-realtime/vehicle-positions), which allow an agency to specify information about vehicle locations, and [trip updates](https://developers.google.com/transit/gtfs-realtime/trip-updates), which allow an agency to specify information about delays.
 
-I want to make it easy to provide trip updates and vehicle position information using the GTFS-realtime format, so I've put together a quick demo project that shows how to produce GTFS-realtime trip update and vehicle position feeds.
+I want to make it easy to for developers to work with vehicle position and trip update information using the GTFS-realtime format, so I've put together a quick demo project that shows how to conume GTFS-realtime vehicle position and trip update feeds.
 
-In our demo project, we'll walk you through a simple Java-based program that converts a custom vehicle data-source from [SEPTA](http://www3.septa.org/hackathon/) into a GTFS-realtime format.
+![Screen Shot](ScreenShot.png)
 
-If you want to follow along at home, you can [download a ZIP of the source-code for the demo project](https://github.com/OneBusAway/onebusaway-gtfs-realtime-trip-updates-producer-demo/zipball/master) or [import the code from the Git repository directly](https://github.com/OneBusAway/onebusaway-gtfs-realtime-trip-updates-producer-demo).  The project is designed to be built with [Apache Maven](http://maven.apache.org/), so download that if you are interested in building and running the project.
+In the demo project, I'll walk you through a simple Java-based program that consumes a GTFS-realtime feed and visualizes it on a map.
+
+If you want to follow along at home, you can [download a ZIP of the source-code for the demo project](https://github.com/OneBusAway/onebusaway-gtfs-realtime-visualizer/zipball/master) or [import the code from the Git repository directly](https://github.com/OneBusAway/onebusaway-gtfs-realtime-visualizer).  The project is designed to be built with [Apache Maven](http://maven.apache.org/), so download that if you are interested in building and running the project.
 
 ## Running the Demo Project
 
@@ -14,42 +16,22 @@ Before we dig into how the demo application the works, let's see it in action!  
 
 Now that the project has been built, you should be able to run the resulting application bundle:
 
-    java -jar target/onebusaway-gtfs-realtime-trip-updates-producer-demo-0.0.1-SNAPSHOT.jar \
-      --tripUpdatesUrl=http://localhost:8080/trip-updates \
-      --vehiclePositionsUrl=http://localhost:8080/vehicle-positions
+    java -jar target/onebusaway-gtfs-realtime-visualizer-0.0.1-SNAPSHOT.jar \
+      --vehiclePositionsUrl=http://developer.mbta.com/lib/gtrtfs/Vehicles.pb \
+      --tripUpdatesUrl=http://developer.mbta.com/lib/gtrtfs/Passages.pb
 
-Once the application has started, you should see output like:
+This will start the application up using [MBTA's GTFS-realtime feeds](http://mbta.com/rider_tools/developers/default.asp?id=22393).  When the application starts, you should see a message like:
 
-    2012-02-24 18:48:41,420 INFO  [GtfsRealtimeProviderImpl.java:103] : starting GTFS-realtime service
-    2012-02-24 18:48:41,421 INFO  [GtfsRealtimeProviderImpl.java:281] : refreshing vehicles
-    2012-02-24 18:48:41,870 INFO  [GtfsRealtimeProviderImpl.java:257] : vehicles extracted: 24
+    =======================================================
+    
+      The GTFS-realtime visualizer server has
+      started.  Check it out at:
+    
+        http://localhost:8080/
+    
+    =======================================================
 
-Vehicles will be refreshed every 30 seconds.  You can access the resulting GTFS-realtime alert stream at [http://localhost:8080/trip-updates](http://localhost:8080/trip-updates) and [http://localhost:8080/vehicle-positions](http://localhost:8080/vehicle-positions) but it will be binary-encoded, which won't mean much unless you are a computer.  You can see a more human-friendly debug version of the stream at [http://localhost:8080/trip-updates?debug](http://localhost:8080/trip-updates?debug) and [http://localhost:8080/vehicle-positions?debug](http://localhost:8080/vehicle-positions?debug).  The output of the trip updates feed should look something like:
-
-    header {
-      gtfs_realtime_version: "1.0"
-      incrementality: FULL_DATASET
-      timestamp: 1330105721847
-    }
-    entity {
-      id: "3433"
-      trip_update {
-        trip {
-          route_id: "Airport"
-        }
-        stop_time_update {
-          arrival {
-            delay: 180
-          }
-          stop_id: "Temple U"
-        }
-        vehicle {
-          id: "3433"
-        }
-      }
-    }
-
-Hey, that's a GTFS-realtime service trip updates feed!
+So browse to [http://localhost:8080/](http://localhost:8080/) and take a look!  The map update uses a number of HTML5 technologies, so be sure to use a modern browser like [Google Chrome](https://www.google.com/chrome) for the best experience.  If all goes well, you should see a map of real-time vehicle positions that update over time.
 
 ## Digging into the Code
 
