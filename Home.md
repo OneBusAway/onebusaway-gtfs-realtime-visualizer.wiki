@@ -1,6 +1,6 @@
-The goal of the [GTFS-realtime](https://developers.google.com/transit/gtfs-realtime/) specification is to provide both transit agencies and developers with a consistent way to exchange real-time public transit data.  Two specific features of GTFS-realtime is support for [vehicle positions](https://developers.google.com/transit/gtfs-realtime/vehicle-positions), which allow an agency to specify information about vehicle locations, and [trip updates](https://developers.google.com/transit/gtfs-realtime/trip-updates), which allow an agency to specify information about delays.
+The goal of the [GTFS-realtime](https://developers.google.com/transit/gtfs-realtime/) specification is to provide both transit agencies and developers with a consistent way to exchange real-time public transit data.  A specific feature of GTFS-realtime is support for [vehicle positions](https://developers.google.com/transit/gtfs-realtime/vehicle-positions), which allow an agency to specify information about vehicle locations.
 
-I want to make it easy to for developers to work with vehicle position and trip update information using the GTFS-realtime format, so I've put together a quick demo project that shows how to conume GTFS-realtime vehicle position and trip update feeds.
+I want to make it easy to for developers to work with vehicle position using the GTFS-realtime format, so I've put together a quick demo project that shows how to consume a GTFS-realtime vehicle positions feed.
 
 ![Screen Shot](./wiki/ScreenShot.png)
 
@@ -17,8 +17,7 @@ Before we dig into how the demo application the works, let's see it in action!  
 Now that the project has been built, you should be able to run the resulting application bundle:
 
     java -jar target/onebusaway-gtfs-realtime-visualizer-0.0.1-SNAPSHOT.jar \
-      --vehiclePositionsUrl=http://developer.mbta.com/lib/gtrtfs/Vehicles.pb \
-      --tripUpdatesUrl=http://developer.mbta.com/lib/gtrtfs/Passages.pb
+      --vehiclePositionsUrl=http://developer.mbta.com/lib/gtrtfs/Vehicles.pb
 
 This will start the application up using [MBTA's GTFS-realtime feeds](http://mbta.com/rider_tools/developers/default.asp?id=22393).  When the application starts, you should see a message like:
 
