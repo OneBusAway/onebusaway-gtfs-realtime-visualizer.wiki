@@ -70,3 +70,6 @@ Of course, we've left out a few details.  We take advantage of a couple of OneBu
 
 ## Next Steps
 
+We provided this demo application as an example that you can build on when working with GTFS-realtime feeds.  Integrating GTFS-realtime feeds with alerts, trip updates, and vehicle positions along with existing GTFS schedule data can be complex, but it can also allow you to build powerful applications.
+
+Also be sure to check out [all our GTFS-realtime resources](https://github.com/OneBusAway/onebusaway/wiki/GTFS-Realtime-Resources).
