@@ -32,6 +32,27 @@ This will start the application up using [MBTA's GTFS-realtime feeds](http://mbt
 
 So browse to [http://localhost:8080/](http://localhost:8080/) and take a look!  The map update uses a number of HTML5 technologies, so be sure to use a modern browser like [Google Chrome](https://www.google.com/chrome) for the best experience.  If all goes well, you should see a map of real-time vehicle positions that update over time.
 
+Please note that if you use this application with your own GTFS-rt vehicle positions feed, the `VehicleDescriptor` must contain the `id` field, such as:
+
+~~~
+entity {
+  id: "vehicle_position_2403"
+  vehicle {
+    position {
+      latitude: 28.06235
+      longitude: -82.45927
+      bearing: 360.0
+      speed: 0.0
+    }
+    vehicle {
+      id: "2403" // This is required for this application
+    }
+  }
+}
+~~~
+
+The `id` field is required so that the vehicle path history can be drawn on the map over multiple refreshes of the feed.
+
 ## Digging into the Code
 
 So how does this all work?  Let's look at the code!  Most of the work with GTFS-realtime data is done in the following class:
