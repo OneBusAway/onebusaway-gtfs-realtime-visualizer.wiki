@@ -1,6 +1,6 @@
 The goal of the [GTFS-realtime](https://developers.google.com/transit/gtfs-realtime/) specification is to provide both transit agencies and developers with a consistent way to exchange real-time public transit data.  A specific feature of GTFS-realtime is support for [vehicle positions](https://developers.google.com/transit/gtfs-realtime/vehicle-positions), which allow an agency to specify information about vehicle locations.
 
-I want to make it easy to for developers to work with vehicle position using the GTFS-realtime format, so I've put together a quick demo project that shows how to consume a GTFS-realtime vehicle positions feed.
+I want to make it easy for developers to work with vehicle position using the GTFS-realtime format, so I've put together a quick demo project that shows how to consume a GTFS-realtime vehicle positions feed.
 
 ![Screen Shot](./wiki/ScreenShot.png)
 
