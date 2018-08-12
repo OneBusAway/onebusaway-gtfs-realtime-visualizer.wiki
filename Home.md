@@ -30,7 +30,7 @@ This will start the application up using [MBTA's GTFS-realtime feeds](http://mbt
     
     =======================================================
 
-Note: In Java 10 and later versions, you may get an error like: `java.lang.ClassNotFoundException: javax.annotation.PostConstruct`. Use this command:  
+Note: In Java 9 and later versions, you may get an error like: `java.lang.ClassNotFoundException: javax.annotation.PostConstruct`. Use this command:  
 ```
 java --add-modules java.xml.ws.annotation -jar target/onebusaway-gtfs-realtime-visualizer-0.0.1-SNAPSHOT.jar\
 --vehiclePositionsUrl=https://cdn.mbta.com/realtime/VehiclePositions.pb
